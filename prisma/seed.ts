@@ -19,6 +19,21 @@ const initialComponentTypes = [
     valueKind: 'BOOLEAN',
     unit: null,
     eventRules: { onChange: { 'true->false': 'DOOR_OPENED', 'false->true': 'DOOR_CLOSED' } }
+  },
+  {
+    code: 'vibration',
+    name: 'Vibración',
+    category: 'SENSOR',
+    valueKind: 'BOOLEAN',
+    unit: null,
+    eventRules: { onChange: { 'false->true': 'VIBRATION_DETECTED' } }
+  },
+  {
+    code: 'color',
+    name: 'Color',
+    category: 'SENSOR',
+    valueKind: 'STRING',
+    unit: null
   }
 ] as const;
 
@@ -49,6 +64,20 @@ const initialComponentModels = [
       debounceSamples: 3,
       debounceDelayMs: 10
     }
+  },
+  {
+    typeCode: 'vibration',
+    code: 'sw-420',
+    name: 'SW-420',
+    driver: 'sw420',
+    defaultConfig: { signalPin: 15, holdMs: 500, intervalMs: 100 }
+  },
+  {
+    typeCode: 'color',
+    code: 'tcs-3200',
+    name: 'TCS3200',
+    driver: 'tcs3200',
+    defaultConfig: { s2Pin: 16, s3Pin: 17, outPin: 4, samples: 3, intervalMs: 1000 }
   }
 ] as const;
 
