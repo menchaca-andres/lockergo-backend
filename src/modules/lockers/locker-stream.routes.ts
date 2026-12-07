@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { getActiveUser } from '../auth/auth.service';
-import { getLocker } from './lockers.service';
+import type { PublicUser } from '../auth/auth.service';
+import { getDepositorLocker, getLocker } from './lockers.service';
 import { lockerIdSchema } from './lockers.schemas';
 import { filterLockerUpdateForUser, subscribeToLockerUpdates } from './locker-update-bus';
 import { createLockerStreamTicket, verifyLockerStreamTicket } from './stream-tickets';
@@ -9,13 +10,20 @@ function sendEvent(response: Response, id: number, type: string, data: unknown):
   response.write(`id: ${id}\nevent: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
+async function canAccessLockerStream(user: PublicUser, lockerId: number): Promise<boolean> {
+  const locker = user.role === 'DEPOSITANTE'
+    ? await getDepositorLocker(user, lockerId)
+    : await getLocker(user, lockerId);
+  return locker !== null;
+}
+
 export async function createStreamTicket(req: Request, res: Response): Promise<void> {
   const { id: lockerId } = lockerIdSchema.parse(req.params);
   if (!req.authUser) {
     res.status(401).json({ message: 'Authentication required' });
     return;
   }
-  if (!(await getLocker(req.authUser, lockerId))) {
+  if (!(await canAccessLockerStream(req.authUser, lockerId))) {
     res.status(404).json({ message: 'Locker not found' });
     return;
   }
@@ -40,7 +48,7 @@ export async function streamLockerUpdates(req: Request, res: Response): Promise<
     res.status(401).json({ message: 'Stream ticket is invalid or expired' });
     return;
   }
-  if (!(await getLocker(user, lockerId))) {
+  if (!(await canAccessLockerStream(user, lockerId))) {
     res.status(404).json({ message: 'Locker not found' });
     return;
   }
@@ -94,7 +102,7 @@ export async function streamLockerUpdates(req: Request, res: Response): Promise<
     void (async () => {
       try {
         const currentUser = await getActiveUser(user.id_user);
-        if (!currentUser || !(await getLocker(currentUser, lockerId))) {
+        if (!currentUser || !(await canAccessLockerStream(currentUser, lockerId))) {
           res.end();
           return;
         }

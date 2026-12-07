@@ -65,6 +65,24 @@ export async function getLocker(user: PublicUser, id: number) {
   });
 }
 
+export async function getDepositorLocker(user: PublicUser, id: number) {
+  if (user.role !== 'DEPOSITANTE') return null;
+
+  return prisma.locker.findFirst({
+    where: {
+      id_locker: id,
+      isActive: true,
+      packages: {
+        some: {
+          depositorId: user.id_user,
+          status: 'PENDING'
+        }
+      }
+    },
+    select: lockerSelect
+  });
+}
+
 export async function createLocker(input: CreateLockerInput) {
   return prisma.locker.create({ data: input, select: lockerSelect });
 }

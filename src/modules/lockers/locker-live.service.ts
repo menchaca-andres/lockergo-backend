@@ -1,7 +1,7 @@
 import { env } from '../../config/env';
 import { prisma } from '../../lib/prisma';
 import type { PublicUser } from '../auth/auth.service';
-import { getLocker, listLockers } from './lockers.service';
+import { getDepositorLocker, getLocker, listLockers } from './lockers.service';
 
 export async function listLockerOverview(user: PublicUser) {
   const lockers = await listLockers(user);
@@ -64,10 +64,9 @@ const readingSelect = {
   }
 } as const;
 
-export async function getLockerState(user: PublicUser, lockerId: number) {
-  const locker = await getLocker(user, lockerId);
-  if (!locker) return null;
+type LockerIdentity = NonNullable<Awaited<ReturnType<typeof getLocker>>>;
 
+async function loadLockerState(lockerId: number, locker: LockerIdentity) {
   const devices = await prisma.device.findMany({
     where: { lockerId },
     orderBy: { id_device: 'asc' },
@@ -135,6 +134,16 @@ export async function getLockerState(user: PublicUser, lockerId: number) {
       }))
     }))
   };
+}
+
+export async function getLockerState(user: PublicUser, lockerId: number) {
+  const locker = await getLocker(user, lockerId);
+  return locker ? loadLockerState(lockerId, locker) : null;
+}
+
+export async function getDepositorLockerState(user: PublicUser, lockerId: number) {
+  const locker = await getDepositorLocker(user, lockerId);
+  return locker ? loadLockerState(lockerId, locker) : null;
 }
 
 export async function listLockerReadings(

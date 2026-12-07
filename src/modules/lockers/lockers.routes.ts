@@ -10,6 +10,7 @@ import {
   updateLockerSchema
 } from './lockers.schemas';
 import {
+  getDepositorLockerState,
   getLockerState,
   listLockerEvents,
   listLockerOverview,
@@ -45,6 +46,20 @@ lockersRouter.post('/', requireRole('ADMIN'), async (req, res) => {
 });
 
 lockersRouter.post('/:id/stream-ticket', createStreamTicket);
+
+lockersRouter.get('/:id/depositor-state', requireRole('DEPOSITANTE'), async (req, res) => {
+  const { id } = lockerIdSchema.parse(req.params);
+  if (!req.authUser) {
+    res.status(401).json({ message: 'Authentication required' });
+    return;
+  }
+  const state = await getDepositorLockerState(req.authUser, id);
+  if (!state) {
+    res.status(404).json({ message: 'Locker not found' });
+    return;
+  }
+  res.json(state);
+});
 
 lockersRouter.get('/:id/state', async (req, res) => {
   const { id } = lockerIdSchema.parse(req.params);
